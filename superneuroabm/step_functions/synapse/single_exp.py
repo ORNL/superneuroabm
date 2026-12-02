@@ -9,6 +9,7 @@ from cupyx import jit
 
 from superneuroabm.step_functions.synapse.util import get_soma_spike
 from sagesim.utils import get_neighbor_data_from_tensor
+from sagesim.math_utils import rand_normal, clamp
 
 # Flush-to-zero floor for the synaptic current. 0.0 (default) = exact dynamics. A
 # positive value (e.g. 1e-7 * typical weight) snaps a decaying tail to exactly 0 once
@@ -70,6 +71,22 @@ def synapse_single_exp_step_func(
     scale = synapse_params[agent_index][2]
     tau_fall = synapse_params[agent_index][3]
 
+    # Per-read noise for memristive synapses (stdp_type == 3.0, see
+    # learning_rule.memristive_exp_pair_wise_stdp). Each time the conductance is used to
+    # transmit a spike, a fresh read error N(mu_read, sigma_read^2) (in conductance units)
+    # perturbs the value that is read; the STORED weight is not modified.
+    if spike != 0.0 and learning_params[agent_index][0] == 3.0:
+        wmin_r = learning_params[agent_index][6]
+        wmax_r = learning_params[agent_index][7]
+        mu_read = learning_params[agent_index][10]
+        sigma_read = learning_params[agent_index][11]
+        Gmin_r = learning_params[agent_index][12]
+        Gmax_r = learning_params[agent_index][13]
+        G_r = Gmin_r + (weight - wmin_r) * (Gmax_r - Gmin_r) / (wmax_r - wmin_r)
+        G_obs = G_r + mu_read + sigma_read * rand_normal(tick, agent_index, 3)
+        weight = wmin_r + (G_obs - Gmin_r) * (wmax_r - wmin_r) / (Gmax_r - Gmin_r)
+        weight = clamp(weight, wmin_r, wmax_r)
+
     I_synapse = I_synapse * (1 - dt / tau_fall) + spike * scale * weight
     if I_synapse < I_FLOOR and I_synapse > -I_FLOOR:
         I_synapse = 0.0
@@ -80,5 +97,5 @@ def synapse_single_exp_step_func(
     # When tracking is disabled, buffer length is 1, so t_current % 1 = 0 always
     buffer_idx = t_current % len(internal_states_buffer[agent_index])
     internal_states_buffer[agent_index][buffer_idx][0] = I_synapse
-    internal_states_buffer[agent_index][buffer_idx][1] = spike
+    internal_states_buffer[agent_index][buffer_idx][1] = weight#spike  (read value, incl. noise for memristive)
     internal_states_buffer[agent_index][buffer_idx][2] = t_current

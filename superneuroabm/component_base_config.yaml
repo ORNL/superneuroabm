@@ -132,7 +132,7 @@ learning_rule:
         post_trace: 0 # Post-synaptic trace
         dW: 0 # Weight change accumulator
 
-  three_bit_exp_pair_wise_stdp:
+  exp_pair_wise_stdp_quantized:
     default:
       learning_hyperparameters:
         stdp_type: 1.0   # Three-bit quantized STDP
@@ -176,9 +176,12 @@ learning_rule:
         stdp_history_length: 100  # Length of STDP history buffer
         wmin: 0.0  # Minimum synaptic weight
         wmax: 24.0  # Maximum synaptic weight
-        mu_write: 3.56  # Write noise bias (memristive device)
-        sigma_write: 8.92  # Write noise std (memristive device)
-        sigma_read: 4.06  # Read noise std (memristive device)
+        mu_write: 3.56  # Write noise mean/bias (conductance units)
+        sigma_write: 8.92  # Write noise std
+        mu_read: 0.0  # Read noise mean
+        sigma_read: 4.06  # Read noise std
+        gmin: 166.0  # Minimum conductance
+        gmax: 466.0  # Maximum conductance
       learning_internal_states:
         pre_trace: 0 # Pre-synaptic trace
         post_trace: 0 # Post-synaptic trace

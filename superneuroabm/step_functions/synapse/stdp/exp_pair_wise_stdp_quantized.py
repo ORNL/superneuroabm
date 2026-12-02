@@ -116,8 +116,8 @@ def exp_pair_wise_stdp_quantized(
     # Safe buffer indexing: use modulo to prevent out-of-bounds access
     # When tracking is disabled, buffer length is 1, so t_current % 1 = 0 always
     buffer_idx = t_current % len(learning_internal_states_buffer[agent_index])
-    learning_internal_states_buffer[agent_index][buffer_idx][0] = pre_trace
-    learning_internal_states_buffer[agent_index][buffer_idx][1] = post_trace
+    learning_internal_states_buffer[agent_index][buffer_idx][0] = weight#pre_trace
+    learning_internal_states_buffer[agent_index][buffer_idx][1] = quantized_weight#post_trace
     learning_internal_states_buffer[agent_index][buffer_idx][2] = dW
 
     # spike_pre_[t_current] = pre_soma_spike #spike_pre_ is an array of size (stdp_history_length, number of input neurons), pre_soma_spike is (number of input neurons,)

@@ -77,12 +77,13 @@ def exp_pair_wise_stdp_memristive(
     # =========================
     # ---- Memristor Params ---
     # =========================
-    Gmin = 1.0 #166.0
-    Gmax = 500.0 #466.0
-
-    mu_write    = 3.56
-    sigma_write = 0.1 #8.92
-    sigma_read  = 0.1 #4.06
+    # Device parameters come from the learning-rule config (component_base_config.yaml,
+    # overridable per run). Indices follow the key order of that YAML block.
+    mu_write    = learning_params[agent_index][8]
+    sigma_write = learning_params[agent_index][9]
+    # mu_read / sigma_read (idx 10, 11) are used at read time in single_exp.py
+    Gmin        = learning_params[agent_index][12]
+    Gmax        = learning_params[agent_index][13]
 
     step_fraction = 1.0
     alpha = 1.0
@@ -132,7 +133,6 @@ def exp_pair_wise_stdp_memristive(
         # ---- Gaussian Noise -----
         # =========================
         randn_write = rand_normal(tick, agent_index, 1)
-        randn_read  = rand_normal(tick, agent_index, 2)
 
         eps_write = mu_write + sigma_write * randn_write
 
@@ -143,16 +143,13 @@ def exp_pair_wise_stdp_memristive(
         # =========================
         G_new = clamp(G + delta_G, Gmin, Gmax)
 
-        # =========================
-        # ---- Read Noise ---------
-        # =========================
-        eps_read = sigma_read * randn_read
-        G_observed = G_new + eps_read
-
+        # Read noise is NOT applied here: it is applied per read, at spike
+        # transmission, in synapse/single_exp.py. The stored state is the noiseless
+        # (write-noisy) conductance.
         # =========================
         # ---- Conductance → Weight
         # =========================
-        weight_new = wmin + (G_observed - Gmin) * (wmax - wmin) / (Gmax - Gmin)
+        weight_new = wmin + (G_new - Gmin) * (wmax - wmin) / (Gmax - Gmin)
 
         weight_new = clamp(weight_new, wmin, wmax)
     else:
